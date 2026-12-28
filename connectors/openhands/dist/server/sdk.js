@@ -3,6 +3,8 @@ import {authenticated,dispatch,redact,content,toolList} from "./index.js";
 export default {async fetch(req,env){
   const url=new URL(req.url);
   if(url.pathname!=="/mcp")return new Response(null,{status:404});
+  const host=req.headers.get("Host");
+  if(host&&host!==url.host)return new Response(null,{status:403});
   const origin=req.headers.get("Origin");
   if(origin&&origin!==url.origin)return new Response(null,{status:403});
   const principal=await authenticated(req,env);
@@ -16,6 +18,6 @@ export default {async fetch(req,env){
       catch(e){return content(redact({error:String(e.message)},env),true);}
     });
     return server;
-  },{maxRequestBodySize:32768,responseMode:"json"});
+  },{maxRequestBodySize:32768,responseMode:"auto"});
   return handler.fetch(req);
 }};

@@ -10,3 +10,7 @@ test("SDK rejects unauthenticated requests",async()=>assert.equal((await request
 test("SDK rejects foreign Origin",async()=>assert.equal((await request("tools/list",{}, {Origin:"https://other.invalid"})).status,403));
 test("SDK legacy initialize",async()=>{const r=await request("initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"synthetic",version:"1"}});assert.equal(r.status,200);assert.match(await r.text(),/thinknew-openhands/);});
 test("SDK filters tool listing",async()=>{const r=await request("tools/list");assert.equal(r.status,200);const body=await r.text();assert.match(body,/list_instances/);assert.doesNotMatch(body,/get_task_result/);});
+
+test("SDK denies direct call to hidden operation",async()=>{const r=await request("tools/call",{name:"get_task_result",arguments:{instance_id:"a",conversation_id:"00000000000000000000000000000001"}});assert.equal(r.status,200);assert.match(await r.text(),/isError.*true/);});
+test("SDK rejects spoofed Host",async()=>assert.equal((await request("tools/list",{},{Host:"other.invalid"})).status,403));
+test("SDK rejects oversized body",async()=>{const r=await request("tools/call",{name:"list_instances",arguments:{padding:"x".repeat(33000)}});assert.equal(r.status,413);});

@@ -59,3 +59,7 @@ Official SDK v2 documentation (https://github.com/modelcontextprotocol/typescrip
 ## SDK experiment
 
 Pinned official server 2.6.0 (release tag verified). Separate experimental adapter sdk.js preserves ACL dispatch; foreign Origin rejected; SDK request body bound; legacy initialization/list tests added. Existing entry unchanged. CI installs exact direct dependency; transitive lockfile pending, not production reproducible yet. Modern client interoperability, host validation and OAuth remain unqualified. No deployment.
+
+## SDK CI and hardening
+
+Run [52202748452](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52202748452), job 161428108243, revision 28a03b4: direct logs confirm 32/32 mock tests, 3/3 bootstrap, 4/4 real SDK HTTP handler tests; installed four npm packages. Added host consistency check, auto response mode and three additional SDK negative tests. CI pending. Host consistency is not a trusted deployment hostname allowlist. OAuth, modern client interoperability, lockfile and deployment remain pending.
