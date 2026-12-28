@@ -87,13 +87,33 @@ async function runTool(name,a,env){
   if(name==="get_task_result"){
     const cid=checkId(a.conversation_id);
     const c=await getConversation(env,cid);
-    const data=await requestApi(env,"/api/v1/conversation/"+encodeURIComponent(cid)+"/events/search?kind__eq=MessageEvent&sort_order=TIMESTAMP_DESC&limit=30");
-    if(!Array.isArray(data?.items))throw new Error("Unexpected events response.");
-    const messages=data.items.filter(e=>e.kind==="MessageEvent"&&e.source==="agent").map(e=>{
-      const body=e.llm_message??e.message??e;
-      return (Array.isArray(body.content)?body.content:[]).filter(v=>v.type==="text"&&typeof v.text==="string").map(v=>v.text).join("\n");
-    }).filter(Boolean).map(s=>s.replaceAll(env.OPENHANDS_API_KEY,"[REDACTED]").slice(0,20000));
-    return {conversation:statusOf(c),messages:messages.slice(0,5).reverse(),note:"Recent agent messages only; not independent evidence."};
+    const messages=[], finishes=[];
+    const seen=new Set();
+    let cursor=null, scanned=0, complete=false;
+    for(let page=0;page<5;page++){
+      const q=new URLSearchParams({sort_order:"TIMESTAMP_DESC",limit:"50"});
+      if(cursor!==null)q.set("page_id",cursor);
+      const data=await requestApi(env,"/api/v1/conversation/"+encodeURIComponent(cid)+"/events/search?"+q);
+      if(!Array.isArray(data?.items)||data.items.length>50)throw Error("Unexpected events response.");
+      scanned+=data.items.length;
+      for(const e of data.items){
+        if(!e||typeof e!=="object"||e.source!=="agent")continue;
+        if(e.kind==="MessageEvent"){
+          const body=e.llm_message??e.message??e;
+          const text=(Array.isArray(body.content)?body.content:[]).filter(v=>v.type==="text"&&typeof v.text==="string").map(v=>v.text).join("\n");
+          if(text&&messages.length<5)messages.push(text.slice(0,20000));
+        }
+        if(e.kind==="ActionEvent"&&e.tool_name==="finish"&&typeof e.action?.message==="string"&&e.action.message.trim()&&finishes.length===0){
+          finishes.push(e.action.message.slice(0,20000));
+        }
+      }
+      const next=data.next_page_id??null;
+      if(next===null){complete=true;break;}
+      if(typeof next!=="string"||!next.length||next.length>1024||seen.has(next))throw Error("Invalid upstream cursor.");
+      seen.add(next);cursor=next;
+      if(finishes.length)break;
+    }
+    return {conversation:statusOf(c),messages:messages.reverse(),final_report:finishes[0]??null,scanned_events:scanned,scan_complete:complete,next_page_id:complete?null:cursor,note:"Selected agent output only; finish action is not proof of successful execution."};
   }
   throw new Error("Unknown tool.");
 }

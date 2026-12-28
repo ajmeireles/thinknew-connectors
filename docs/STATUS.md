@@ -45,3 +45,7 @@ Verified [push run 52201764589](https://github.com/ajmeireles/thinknew-connector
 ## Cloud event pagination increment
 
 Implemented get_task_events with explicit operation grant, scope check, bounded page size, opaque cursor, selected metadata only, repeated cursor rejection. Six additional synthetic tests. CI pending. Source references: https://github.com/OpenHands/extensions/blob/main/skills/openhands-api/SKILL.md and https://github.com/OpenHands/OpenHands/issues/12616 . Rolling upstream references, not deployed version verification. Next: verify CI, qualify finish payload and result recovery, then SDK interoperability. Runtime adapter and live candidate NOT TESTED.
+
+## Event CI and finish recovery candidate
+
+Run [52202076776](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52202076776), job 161425956654, revision 9190f7f: 28/28 Node tests, 3/3 Python tests, zero failures, direct logs verified. MOCK_PASS. Added bounded result scan and synthetic finish action extraction (action.message schema assumption; exact deployed schema NOT VERIFIED). Four new tests pending CI. No live candidate deployment. Next verify CI and actual finish schema, then SDK interoperability.
