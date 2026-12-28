@@ -1,7 +1,29 @@
 # Status
 
-Candidate 0.3.0 reconstructed from supplied v3 source after owner authorized reconstruction instead of exact v4 recovery (issue #1). Original private export not imported. Multi-instance Cloud registry, independent runtime key bindings and repository/branch checks. Execution disabled. Local Node 22.16.0: 14/14 mocked tests passed on candidate archive. Public source manually reviewed for operational identifiers and literal credentials; synthetic fixtures only. Not a comprehensive security audit. CI on imported revision pending verification. No deployment or live conversations.
+## Current baseline (2026-12-28)
 
-Bootstrap evidence: [run 52198490689](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52198490689), revision d0358db899cfc3539cce34dbc3cef8ff22b2849d, Python 3.14.4, 3/3 PASS. Checkout Node 20 deprecation warning remains.
+Main is documentation/engineering baseline `a831a269cd234020e5dc84b3810a39a92261df2e`; the OpenHands 0.3.0 **candidate** is in `feat/openhands-multi-instance` (Draft [PR #2](https://github.com/ajmeireles/thinknew-connectors/pull/2)). It was reconstructed from a supplied v3 export, not recovered from exact private v4 source. No deployment, merge or real OpenHands conversations have been performed from this repository. `start_task` remains disabled.
 
-Next: verify imported revision CI, qualify official API contracts, restore v4 result/event handling, per-client authorization, standard MCP lifecycle, local/remote adapters, and sandbox continuation. All live capabilities and hosting NOT TESTED. Do not deploy.
+The candidate includes a multi-instance OpenHands Cloud registry, independent runtime key bindings, repository/branch checks, read-only status/results and synthetic tests. One shared authenticated MCP principal still sees all configured entries; **per-client authorization is not implemented**. Official API contract compatibility, full MCP interoperability, v4 result/event parity, local/remote support, sandbox continuation and deployment remain **NOT TESTED**. CI tests are mocks, not production security evidence.
+
+## Verified CI evidence
+
+At candidate HEAD `526eaa69d2e7c50c7640b3486ef168b2a0bf0e15`, GitHub-hosted CI completed successfully:
+
+- [Push run 52200433568](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52200433568), job 161420732641: 3 Python bootstrap tests and 14 Node tests successful.
+- [PR run 52200444138](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52200444138), job 161420765652: full job logs inspected directly; Python 3.14.4, Node 24.24.0; 3/3 bootstrap PASS, 14/14 simulated connector tests MOCK_PASS, zero failures, run success. Checkout action warns of deprecated Node 20 target forced to Node 24.
+
+The 14 tests establish only synthetic/mocked behavior. Live integrations, authentication strength and customer/project isolation are not verified.
+
+## Independent read-only continuity exercise
+
+A fresh Microsoft Copilot session received only the repository URL and a read-only audit prompt. Its report, supplied by the Product Owner on 2026-12-28, correctly identified the objective, modular design, security rules, `main` and candidate refs, Issue #1, Draft PR #2, CI runs and outstanding API/authentication/production gates. It explicitly distinguished CI status from full log inspection. See [evidence/continuity-copilot-2026-12-28.md](../evidence/continuity-copilot-2026-12-28.md). Classification: **REPORTED_PASS** (independent report supplied by owner, cross-checked against the repository and logs); cross-LLM read-only context recovery demonstrated, but a fresh autonomous coding cycle and persistent background execution are **NOT TESTED**.
+
+## Next work (in dependency order)
+
+1. Qualify PR #2: establish exact supported API and MCP contract requirements, define per-client/per-instance/per-project authorization and deny-by-default invariants, add negative regression cases, keep task execution disabled pending real authorization validation.
+2. Recover and compare private v4 behavior only through an authorized protected source if available; user authorized reconstruction from v3 instead of blocking on the v4 archive. Track remaining parity gaps in Issue #1, do not claim identical v4 recovery.
+3. Validate cold replay from a new independent coding session against GitHub only: identify the correct commit, active PR, scope, limitations and next permitted task; perform read-only checks first, then test development only with relevant authorization. Record actual outputs.
+4. Qualify portability, local/remote instance contracts, sandbox continuation, authenticated live testing and free-tier suitability separately.
+
+No merge, deployment, credential/resource changes, new OpenHands conversations or paid services without explicit authority.
