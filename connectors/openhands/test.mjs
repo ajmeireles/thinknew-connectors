@@ -7,6 +7,11 @@ env.OPENHANDS_KEY_A=env.OPENHANDS_API_KEY;
 env.OPENHANDS_KEY_B="synthetic-other-key";
 const entries=[{id:"a",type:"cloud",key_binding:"OPENHANDS_KEY_A",repository:"example/project",branch:"main",validation_conversation_id:cid},{id:"b",type:"cloud",key_binding:"OPENHANDS_KEY_B",repository:"example/other",branch:"main",validation_conversation_id:cid}];
 env.INSTANCES_JSON=JSON.stringify(entries);
+env.MCP_CLIENT_TOKEN_OWNER=env.MCP_AUTH_TOKEN;
+env.MCP_CLIENT_TOKEN_LIMITED="synthetic-limited-token-123456789012345";
+const ops=["connection_status","get_task_status","get_task_result"];
+const clients=[{token_binding:"MCP_CLIENT_TOKEN_OWNER",grants:entries.map(e=>({instance_id:e.id,operations:ops}))},{token_binding:"MCP_CLIENT_TOKEN_LIMITED",grants:[{instance_id:"a",operations:["get_task_status"]}]}];
+env.CLIENTS_JSON=JSON.stringify(clients);
 async function invoke(name,args={},overrides={},headers={Authorization:'Bearer '+env.MCP_AUTH_TOKEN}){
  const r=await worker.fetch(new Request('https://example.invalid/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{instance_id:"a",...args}}})}),{...env,...overrides});
  return {status:r.status,body:await r.json()};
@@ -24,3 +29,13 @@ test('unknown instance rejected without network',async t=>{t.mock.method(globalT
 test('cross instance repository rejected',async t=>{t.mock.method(globalThis,'fetch',async()=>Response.json([{id:cid,selected_repository:'example/project',selected_branch:'main'}]));assert.match(payload(await invoke('get_task_status',{instance_id:'b',conversation_id:cid})).error,/outside/);});
 test('duplicate instance rejected',async()=>assert.match(payload(await invoke('connection_status',{}, {INSTANCES_JSON:JSON.stringify([entries[0],entries[0]])})).error,/Invalid instance/));
 test('list instances exposes no secrets',async()=>assert.deepEqual(payload(await invoke('list_instances')).instances,[{instance_id:'a',type:'cloud'},{instance_id:'b',type:'cloud'}]));
+
+const limited={Authorization:"Bearer "+env.MCP_CLIENT_TOKEN_LIMITED};
+test("limited client lists only granted instance",async()=>assert.deepEqual(payload(await invoke("list_instances",{}, {},limited)).instances,[{instance_id:"a",type:"cloud"}]));
+test("cross-client instance denied before upstream",async t=>{t.mock.method(globalThis,"fetch",()=>assert.fail("network forbidden"));assert.match(payload(await invoke("get_task_status",{instance_id:"b",conversation_id:cid},{},limited)).error,/Unknown instance/);});
+test("operation denied before upstream",async t=>{t.mock.method(globalThis,"fetch",()=>assert.fail("network forbidden"));assert.match(payload(await invoke("get_task_result",{conversation_id:cid},{},limited)).error,/not authorized/);});
+test("limited client can read granted status",async t=>{t.mock.method(globalThis,"fetch",async()=>Response.json([{id:cid,selected_repository:"example/project",selected_branch:"main"}]));assert.equal(payload(await invoke("get_task_status",{conversation_id:cid},{},limited)).instance_id,"a");});
+test("legacy token alone fails closed",async()=>assert.equal((await invoke("list_instances",{},{CLIENTS_JSON:undefined})).status,401));
+test("duplicate client secrets fail closed",async()=>assert.equal((await invoke("list_instances",{},{MCP_CLIENT_TOKEN_LIMITED:env.MCP_CLIENT_TOKEN_OWNER})).status,401));
+test("caller cannot grant itself access",async t=>{t.mock.method(globalThis,"fetch",()=>assert.fail("network forbidden"));assert.match(payload(await invoke("get_task_status",{instance_id:"b",conversation_id:cid,grants:clients[0].grants},{},limited)).error,/Unknown instance/);});
+test("empty grants deny all instances",async()=>assert.deepEqual(payload(await invoke("list_instances",{},{CLIENTS_JSON:JSON.stringify([{...clients[0],grants:[]}])})).instances,[]));

@@ -4,7 +4,7 @@
 
 Main is documentation/engineering baseline `a831a269cd234020e5dc84b3810a39a92261df2e`; the OpenHands 0.3.0 **candidate** is in `feat/openhands-multi-instance` (Draft [PR #2](https://github.com/ajmeireles/thinknew-connectors/pull/2)). It was reconstructed from a supplied v3 export, not recovered from exact private v4 source. No deployment, merge or real OpenHands conversations have been performed from this repository. `start_task` remains disabled.
 
-The candidate includes a multi-instance OpenHands Cloud registry, independent runtime key bindings, repository/branch checks, read-only status/results and synthetic tests. One shared authenticated MCP principal still sees all configured entries; **per-client authorization is not implemented**. Official API contract compatibility, full MCP interoperability, v4 result/event parity, local/remote support, sandbox continuation and deployment remain **NOT TESTED**. CI tests are mocks, not production security evidence.
+The candidate includes a multi-instance OpenHands Cloud registry, independent runtime key bindings, repository/branch checks, read-only status/results and synthetic tests. Per-client static bearer authorization and per-instance operation grants are implemented in this increment; CI verification pending. Legacy shared-token-only configuration fails closed. Full MCP OAuth and live authorization remain NOT TESTED. Official API contract compatibility, full MCP interoperability, v4 result/event parity, local/remote support, sandbox continuation and deployment remain **NOT TESTED**. CI tests are mocks, not production security evidence.
 
 ## Verified CI evidence
 
@@ -31,3 +31,7 @@ No merge, deployment, credential/resource changes, new OpenHands conversations o
 ## Operational read-only checks
 
 [Operational evidence](../evidence/operational-readonly-2026-12-28.md): existing private v4 Cloud authentication, authorized status, repository rejection, runtime event reading and pagination directly observed PASS. Candidate live integration remains NOT TESTED. Next priority remains scoped authorization and API/MCP qualification.
+
+## Scoped authorization increment
+
+Acceptance: separate client secrets; deny unknown clients, instances and operations before upstream calls; filter instance listing; reject duplicate credentials; no caller-supplied grants; preserve repository/branch checks and disabled execution. Synthetic CI only. No deployment. Next verify CI, then qualify official MCP and OpenHands API contracts.

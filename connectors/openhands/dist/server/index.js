@@ -95,36 +95,54 @@ function registry(env){
     return {id:x.id,env:selected};
   });
 }
-async function dispatch(name,args,env){
-  const entries=registry(env);
+async function dispatch(name,args,env,principal){
+  const entries=registry(env).filter(x=>principal.grants.some(g=>g.instance_id===x.id&&g.operations.length));
   if(name==="list_instances")return {instances:entries.map(x=>({instance_id:x.id,type:"cloud"}))};
   const selected=entries.find(x=>x.id===args.instance_id);
   if(!selected)throw Error("Unknown instance.");
+  if(name==="start_task")throw Error("Task execution disabled pending independent authorization qualification.");
+  if(!principal.grants.some(g=>g.instance_id===selected.id&&g.operations.includes(name)))throw Error("Operation not authorized.");
   return {instance_id:selected.id,...await runTool(name,args,selected.env)};
 }
 function redact(value,env){
   let out=JSON.stringify(value);
-  for(const [k,v] of Object.entries(env))if((k.startsWith("OPENHANDS_KEY_")||k==="MCP_AUTH_TOKEN")&&typeof v==="string"&&v)out=out.replaceAll(JSON.stringify(v).slice(1,-1),"[REDACTED]");
+  for(const [k,v] of Object.entries(env))if((k.startsWith("OPENHANDS_KEY_")||k.startsWith("MCP_CLIENT_TOKEN_")||k==="MCP_AUTH_TOKEN")&&typeof v==="string"&&v)out=out.replaceAll(JSON.stringify(v).slice(1,-1),"[REDACTED]");
   return JSON.parse(out);
 }
 async function authenticated(req,env){
-  const token=env.MCP_AUTH_TOKEN;
-  if(typeof token!=="string"||token.length<32)return false;
   const supplied=req.headers.get("Authorization")??"";
+  if(!supplied.startsWith("Bearer ")||supplied.length>1024)return null;
+  let clients;try{clients=JSON.parse(env.CLIENTS_JSON??"[]");}catch{return null;}
+  if(!Array.isArray(clients)||!clients.length||clients.length>100)return null;
+  const bindings=new Set(), tokens=new Set();
+  const allowed=new Set(["connection_status","get_task_status","get_task_result"]);
+  for(const c of clients){
+    if(!c||typeof c.token_binding!=="string"||!/^MCP_CLIENT_TOKEN_[A-Z0-9_]+$/.test(c.token_binding)||bindings.has(c.token_binding))return null;
+    const token=env[c.token_binding];
+    if(typeof token!=="string"||token.length<32||token.length>512||tokens.has(token))return null;
+    bindings.add(c.token_binding);tokens.add(token);
+    if(!Array.isArray(c.grants)||c.grants.some(g=>!g||typeof g.instance_id!=="string"||!Array.isArray(g.operations)||g.operations.some(op=>!allowed.has(op))))return null;
+  }
   const enc=new TextEncoder();
   const a=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(supplied)));
-  const b=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode("Bearer "+token)));
-  let diff=0; for(let i=0;i<a.length;i++)diff|=a[i]^b[i]; return diff===0;
+  let principal=null;
+  for(const c of clients){
+    const b=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode("Bearer "+env[c.token_binding])));
+    let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];
+    if(diff===0)principal=c;
+  }
+  return principal;
 }
 export default {async fetch(req,env){
   if(new URL(req.url).pathname!=="/mcp"||req.method!=="POST")return json({error:"Not found"},404);
-  if(!await authenticated(req,env))return json({error:"Unauthorized"},401);
+  const principal=await authenticated(req,env);
+  if(!principal)return json({error:"Unauthorized"},401);
   let p;try{const raw=await req.text();if(raw.length>32768)return json({error:"Request too large"},413);p=JSON.parse(raw);if(!p||typeof p!=="object"||Array.isArray(p))throw Error();}catch{return json({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Parse error"}},400);}
   const respond=result=>json({jsonrpc:"2.0",id:p.id??null,result});
   if(p.method==="server/discover")return respond({supportedVersions:["2026-07-28"],capabilities:{tools:{}}});
   if(p.method==="tools/list")return respond({tools:toolList});
   if(p.method==="tools/call"){
-    try{return respond(content(redact(await dispatch(p.params?.name,p.params?.arguments??{},env),env)));}
+    try{return respond(content(redact(await dispatch(p.params?.name,p.params?.arguments??{},env,principal),env)));}
     catch(e){return respond(content(redact({error:String(e.message)},env),true));}
   }
   return json({jsonrpc:"2.0",id:p.id??null,error:{code:-32601,message:"Method not found"}});
