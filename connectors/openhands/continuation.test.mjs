@@ -78,3 +78,12 @@ test("ledger timestamps consumption using its own millisecond clock",async t=>{
  assert.ok(used>=before&&used<=after,"consumption must use the ledger clock");
  assert.equal(x.counts()[1],1);
 });
+
+
+test("noncanonical approval conversation and leaf identifiers fail closed",async t=>{
+ const dashed=id=>id.replace(/^(........)(....)(....)(....)(............)$/,"$1-$2-$3-$4-$5");
+ const x=setup(t,{row:{conversation_id:dashed(cid),leaf_event_id:dashed(leaf)}});
+ assert.match((await x.call()).error,/Approval missing/);
+ assert.equal(x.counts()[1],0);
+ assert.equal(x.db.prepare("SELECT used_at FROM continuation_approvals").get().used_at,null);
+});
