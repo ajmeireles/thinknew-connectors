@@ -188,3 +188,5 @@ export default {async fetch(req,env){
   }
   return json({jsonrpc:"2.0",id:p.id??null,error:{code:-32601,message:"Method not found"}});
 }};
+
+export {authenticated,dispatch,redact,content,toolList};

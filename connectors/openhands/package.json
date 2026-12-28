@@ -1,1 +1,12 @@
-{"name":"thinknew-openhands-connector","version":"0.3.0","private":true,"type":"module","scripts":{"test":"node --test test.mjs"}}
+{
+  "name": "thinknew-openhands-connector",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0"
+  }
+}

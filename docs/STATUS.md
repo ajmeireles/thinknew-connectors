@@ -55,3 +55,7 @@ Run [52202076776](https://github.com/ajmeireles/thinknew-connectors/actions/runs
 Direct logs verified for [run 52202237272](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52202237272), job 161426469805, revision 4ef4ab7: 32/32 Node tests and 3/3 Python tests, zero failures. MOCK_PASS; deployed finish schema remains unverified.
 
 Official SDK v2 documentation (https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/migration/support-2026-07-28.md) describes createMcpHandler with modern and legacy stateless HTTP support. Source https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/server/src/server/createMcpHandler.ts explicitly leaves token and Origin/Host validation to the application. Select SDK v2 for isolated interoperability experiment; pin a verified published release and lock dependencies before integrating. SDK integration NOT TESTED. Preserve existing ACLs and disabled execution. No deployment.
+
+## SDK experiment
+
+Pinned official server 2.6.0 (release tag verified). Separate experimental adapter sdk.js preserves ACL dispatch; foreign Origin rejected; SDK request body bound; legacy initialization/list tests added. Existing entry unchanged. CI installs exact direct dependency; transitive lockfile pending, not production reproducible yet. Modern client interoperability, host validation and OAuth remain unqualified. No deployment.
