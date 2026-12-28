@@ -4,7 +4,7 @@
 
 Main is documentation/engineering baseline `a831a269cd234020e5dc84b3810a39a92261df2e`; the OpenHands 0.3.0 **candidate** is in `feat/openhands-multi-instance` (Draft [PR #2](https://github.com/ajmeireles/thinknew-connectors/pull/2)). It was reconstructed from a supplied v3 export, not recovered from exact private v4 source. No deployment, merge or real OpenHands conversations have been performed from this repository. `start_task` remains disabled.
 
-The candidate includes a multi-instance OpenHands Cloud registry, independent runtime key bindings, repository/branch checks, read-only status/results and synthetic tests. Per-client static bearer authorization and per-instance operation grants are implemented in this increment; CI verification pending. Legacy shared-token-only configuration fails closed. Full MCP OAuth and live authorization remain NOT TESTED. Official API contract compatibility, full MCP interoperability, v4 result/event parity, local/remote support, sandbox continuation and deployment remain **NOT TESTED**. CI tests are mocks, not production security evidence.
+The candidate includes a multi-instance OpenHands Cloud registry, independent runtime key bindings, repository/branch checks, read-only status/results and synthetic tests. Per-client static bearer authorization and per-instance operation grants are implemented in this increment; CI verified: 22/22 Node tests and 3/3 bootstrap tests. Legacy shared-token-only configuration fails closed. Full MCP OAuth and live authorization remain NOT TESTED. Official API contract compatibility, full MCP interoperability, v4 result/event parity, local/remote support, sandbox continuation and deployment remain **NOT TESTED**. CI tests are mocks, not production security evidence.
 
 ## Verified CI evidence
 
@@ -34,4 +34,6 @@ No merge, deployment, credential/resource changes, new OpenHands conversations o
 
 ## Scoped authorization increment
 
-Acceptance: separate client secrets; deny unknown clients, instances and operations before upstream calls; filter instance listing; reject duplicate credentials; no caller-supplied grants; preserve repository/branch checks and disabled execution. Synthetic CI only. No deployment. Next verify CI, then qualify official MCP and OpenHands API contracts.
+Acceptance: separate client secrets; deny unknown clients, instances and operations before upstream calls; filter instance listing; reject duplicate credentials; no caller-supplied grants; preserve repository/branch checks and disabled execution. Synthetic CI only. No deployment. Next qualify official MCP and OpenHands API contracts.
+
+Verified [push run 52201764589](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52201764589), job 161424965163, revision `e77ba8d8318023d5bf3960d98cf237cc81622a18`: Node 24.24.0, 22/22 tests, zero failures, 3/3 Python bootstrap. Direct logs inspected. MOCK_PASS for simulated upstream and authorization tests; real candidate remains NOT TESTED. Static tokens are not full MCP OAuth. No live credentials used.
