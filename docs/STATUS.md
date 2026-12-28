@@ -49,3 +49,9 @@ Implemented get_task_events with explicit operation grant, scope check, bounded 
 ## Event CI and finish recovery candidate
 
 Run [52202076776](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52202076776), job 161425956654, revision 9190f7f: 28/28 Node tests, 3/3 Python tests, zero failures, direct logs verified. MOCK_PASS. Added bounded result scan and synthetic finish action extraction (action.message schema assumption; exact deployed schema NOT VERIFIED). Four new tests pending CI. No live candidate deployment. Next verify CI and actual finish schema, then SDK interoperability.
+
+## Finish recovery CI and SDK selection
+
+Direct logs verified for [run 52202237272](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52202237272), job 161426469805, revision 4ef4ab7: 32/32 Node tests and 3/3 Python tests, zero failures. MOCK_PASS; deployed finish schema remains unverified.
+
+Official SDK v2 documentation (https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/migration/support-2026-07-28.md) describes createMcpHandler with modern and legacy stateless HTTP support. Source https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/server/src/server/createMcpHandler.ts explicitly leaves token and Origin/Host validation to the application. Select SDK v2 for isolated interoperability experiment; pin a verified published release and lock dependencies before integrating. SDK integration NOT TESTED. Preserve existing ACLs and disabled execution. No deployment.
