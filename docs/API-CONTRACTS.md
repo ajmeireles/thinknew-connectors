@@ -31,3 +31,8 @@ Agent Server documented paths: GET /api/conversations/{id}, GET /api/conversatio
 3. Qualify runtime origin and session auth, then local/remote adapters. Keep execution disabled until separate authorization and live qualification.
 
 Provenance correction: the published candidate was authored as a reconstruction; direct verification of original v3 archive provenance and claimed local Node 22 tests is unavailable. Do not treat those claims as verified. CI evidence at e77ba8d is directly observed. Exact v4 recovery remains blocked.
+
+## Agent Server v1.73.1 native result and continuation
+
+Pinned source: [conversation router](https://github.com/OpenHands/software-agent-sdk/blob/v1.73.1/openhands-agent-server/openhands/agent_server/conversation_router.py), [event router](https://github.com/OpenHands/software-agent-sdk/blob/v1.73.1/openhands-agent-server/openhands/agent_server/event_router.py), [models](https://github.com/OpenHands/software-agent-sdk/blob/v1.73.1/openhands-agent-server/openhands/agent_server/models.py), [execution state](https://github.com/OpenHands/software-agent-sdk/blob/v1.73.1/openhands-sdk/openhands/sdk/conversation/state.py).
+GET /api/conversations/{id}/agent_final_response returns response text (last finish or last agent message, possibly empty). POST /api/conversations/{id}/events accepts role user, text content, run true; Success has success true. HTTP 409 means not saved, 429 means already saved but not run. No automatic retry. Candidate uses an atomic, expiring, single-use operator approval, bound to runtime leaf, prompt hash, model and principal. Cloud path not extrapolated. External concurrency, hosted binding and actual billing remain unqualified; execution disabled by default. See connector README.

@@ -4,7 +4,7 @@
 
 Main is documentation/engineering baseline `a831a269cd234020e5dc84b3810a39a92261df2e`; the OpenHands 0.3.0 **candidate** is in `feat/openhands-multi-instance` (Draft [PR #2](https://github.com/ajmeireles/thinknew-connectors/pull/2)). It is a reconstructed candidate; original v3 archive provenance is unverified and exact private v4 source was not recovered. No deployment, merge or real OpenHands conversations have been performed from this repository. `start_task` remains disabled.
 
-The candidate includes a multi-instance OpenHands Cloud registry, independent runtime key bindings, repository/branch checks, read-only status/results and synthetic tests. Per-client static bearer authorization and per-instance operation grants are implemented in this increment; CI verified: 22/22 Node tests and 3/3 bootstrap tests. Legacy shared-token-only configuration fails closed. Full MCP OAuth and live authorization remain NOT TESTED. Official API contract compatibility, full MCP interoperability, v4 result/event parity, local/remote support, sandbox continuation and deployment remain **NOT TESTED**. CI tests are mocks, not production security evidence.
+The current candidate supports scoped Cloud and Agent Server status, events and result reads, official MCP SDK transport, and an opt-in guarded Agent Server continuation implementation. It is not deployed. Native Cloud continuation, production OAuth, live integration, runtime project attestation and actual billing remain NOT TESTED. `start_task` remains disabled. Operational credentials must remain outside Git. See the latest checkpoint below; historical sections record earlier observations, not current test totals.
 
 ## Verified CI evidence
 
@@ -71,3 +71,11 @@ Run 52202846251 job 161428414694 at 277cc3d: 32/32 mock, 7/7 SDK, 3/3 bootstrap 
 ## Runtime result recovery
 
 Run 52203028176 job 161428999208: successful; direct logs inspected. Shared bounded result scanner now used for Cloud and runtime, two additional synthetic tests. CI pending. No runtime writes or live candidate qualification. Next qualify continuation authorization and submission semantics; do not enable execution merely from caller assertion.
+
+## Current checkpoint — runtime continuation and MCP interoperability (2026-12-28)
+
+Base revision 2299d514ed1b46f688bc1ae163893f3a5905bcd2: prior CI [run 52203123352](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52203123352), job 161429307794, 38 connector mock + 7 SDK handler + 3 bootstrap tests, recorded from direct logs.
+
+This increment implements native Agent Server final response, separate Cloud/runtime credential bindings, exact configured origin checks, no-store responses, reproducible SDK dependency lockfile, both official SDK client protocol modes, and guarded existing runtime continuation with one-use SQL approval. Acceptance: no upstream write without exact durable approval; no resubmission after 409/429/timeout; deny wrong client, scope, model, revision, budget and unavailable ledger; no creation/resume. Local Node 24.24.0: frozen offline install PASS, 87 Node tests PASS (upstream simulated; real SQLite SQL and official SDK round trips); 3 Python bootstrap PASS; diff whitespace PASS. CI pending at publication. Neither agent execution nor actual provider authentication was tested in this increment. No paid services, new conversations, merge or deployment.
+
+Next permitted work: inspect CI logs on this revision and independently assess activation prerequisites, especially upstream conditional submission/exclusive ownership and Cloud continuation contract. Read-only operations need no database. Do not enable continuation until live prerequisites have separate approval and are qualified. Issue #1 remains open for v4 parity. See connector README and API-CONTRACTS.
