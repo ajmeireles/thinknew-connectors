@@ -122,6 +122,37 @@ function scope(env){
   if(typeof REPO!=="string"||!/^[-\w.]+\/[-\w.]+$/.test(REPO)||typeof BRANCH!=="string"||!BRANCH.trim())throw new Error("Scope not configured.");
   return {REPO,BRANCH};
 }
+async function runtimeRead(name,a,selected){
+  const cfg=selected.runtime;
+  const cid=checkId(name==="connection_status"?cfg.validation_conversation_id:a.conversation_id);
+  if(!cfg.conversation_ids.some(x=>compact(x)===compact(cid)))throw Error("Conversation outside approved runtime scope.");
+  if(name==="get_task_status"&&a.start_task_id)throw Error("Runtime startup IDs unsupported.");
+  if(!["connection_status","get_task_status","get_task_events"].includes(name))throw Error("Runtime operation not supported.");
+  const key=selected.env.OPENHANDS_API_KEY;
+  if(typeof key!=="string"||!key.trim())throw Error("Runtime credential not configured.");
+  const read=async path=>{
+    let response;try{response=await fetch(cfg.origin+path,{headers:{"X-Session-API-Key":key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(20000)});}catch{throw Error("Runtime request failed.");}
+    if(!response.ok)throw Error("Runtime HTTP "+response.status);
+    return response.json();
+  };
+  const path="/api/conversations/"+encodeURIComponent(cid);
+  const c=await read(path);
+  if(!c||compact(c.id)!==compact(cid))throw Error("Unexpected runtime conversation.");
+  const status={id:c.id,execution_status:c.execution_status??null,scope_basis:"configured conversation allowlist"};
+  if(name==="connection_status")return {configured:true,authenticated:true,validation_conversation:status};
+  if(name==="get_task_status")return status;
+  const limit=a.limit??20;
+  if(!Number.isInteger(limit)||limit<1||limit>50)throw Error("Invalid page limit.");
+  if(a.page_id!==undefined&&(typeof a.page_id!=="string"||!a.page_id.length||a.page_id.length>1024))throw Error("Invalid page cursor.");
+  const q=new URLSearchParams({limit:String(limit),sort_order:"TIMESTAMP_DESC"});
+  if(a.page_id!==undefined)q.set("page_id",a.page_id);
+  const data=await read(path+"/events/search?"+q);
+  if(!Array.isArray(data?.items)||data.items.length>limit)throw Error("Unexpected events response.");
+  const cursor=data.next_page_id??null;
+  if(cursor!==null&&(typeof cursor!=="string"||!cursor.length||cursor.length>1024||cursor===a.page_id))throw Error("Invalid upstream cursor.");
+  return {conversation:status,source:"runtime",next_page_id:cursor,events:data.items.map(e=>Object.fromEntries(["id","timestamp","kind","source","tool_name","tool_call_id","action_id"].filter(k=>typeof e?.[k]==="string").map(k=>[k,e[k].slice(0,256)])))};
+}
+
 // Runtime-owned registry; never accept endpoints or credentials from tool arguments.
 function registry(env){
   const entries=JSON.parse(env.INSTANCES_JSON ?? "[]");
@@ -130,20 +161,29 @@ function registry(env){
   return entries.map(x=>{
     if(!x||typeof x.id!=="string"||!/^[a-zA-Z0-9_-]{1,64}$/.test(x.id)||seen.has(x.id)||!/^OPENHANDS_KEY_[A-Z0-9_]+$/.test(x.key_binding??""))throw Error("Invalid instance registry.");
     seen.add(x.id);
+    if(x.type==="local"||x.type==="remote"){
+      let u;try{u=new URL(x.origin);}catch{throw Error("Invalid runtime origin.");}
+      const loopback=["127.0.0.1","[::1]","localhost"].includes(u.hostname);
+      if(u.username||u.password||u.pathname!=="/"||u.search||u.hash||!(u.protocol==="https:"||(x.type==="local"&&loopback&&u.protocol==="http:")))throw Error("Invalid runtime origin.");
+      if(!Array.isArray(x.conversation_ids)||!x.conversation_ids.length||x.conversation_ids.length>100)throw Error("Invalid runtime scope.");
+      x.conversation_ids.forEach(checkId);checkId(x.validation_conversation_id);
+      if(!x.conversation_ids.some(v=>compact(v)===compact(x.validation_conversation_id)))throw Error("Invalid runtime validation scope.");
+      return {id:x.id,type:x.type,runtime:{origin:u.origin,conversation_ids:x.conversation_ids,validation_conversation_id:x.validation_conversation_id},env:{OPENHANDS_API_KEY:env[x.key_binding]}};
+    }
     if(x.type!=="cloud")throw Error("Unsupported instance type.");
     const selected={APPROVED_REPOSITORY:x.repository,APPROVED_BRANCH:x.branch,VALIDATION_CONVERSATION_ID:x.validation_conversation_id,OPENHANDS_API_KEY:env[x.key_binding]};
     scope(selected);checkId(selected.VALIDATION_CONVERSATION_ID);
-    return {id:x.id,env:selected};
+    return {id:x.id,type:"cloud",env:selected};
   });
 }
 async function dispatch(name,args,env,principal){
   const entries=registry(env).filter(x=>principal.grants.some(g=>g.instance_id===x.id&&g.operations.length));
-  if(name==="list_instances")return {instances:entries.map(x=>({instance_id:x.id,type:"cloud"}))};
+  if(name==="list_instances")return {instances:entries.map(x=>({instance_id:x.id,type:x.type}))};
   const selected=entries.find(x=>x.id===args.instance_id);
   if(!selected)throw Error("Unknown instance.");
   if(name==="start_task")throw Error("Task execution disabled pending independent authorization qualification.");
   if(!principal.grants.some(g=>g.instance_id===selected.id&&g.operations.includes(name)))throw Error("Operation not authorized.");
-  return {instance_id:selected.id,...await runTool(name,args,selected.env)};
+  return {instance_id:selected.id,...await (selected.runtime?runtimeRead(name,args,selected):runTool(name,args,selected.env))};
 }
 function redact(value,env){
   let out=JSON.stringify(value);

@@ -63,3 +63,7 @@ Pinned official server 2.6.0 (release tag verified). Separate experimental adapt
 ## SDK CI and hardening
 
 Run [52202748452](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52202748452), job 161428108243, revision 28a03b4: direct logs confirm 32/32 mock tests, 3/3 bootstrap, 4/4 real SDK HTTP handler tests; installed four npm packages. Added host consistency check, auto response mode and three additional SDK negative tests. CI pending. Host consistency is not a trusted deployment hostname allowlist. OAuth, modern client interoperability, lockfile and deployment remain pending.
+
+## Agent Server read-only adapter
+
+Run 52202846251 job 161428414694 at 277cc3d: 32/32 mock, 7/7 SDK, 3/3 bootstrap PASS, direct logs. Added local/remote read-only status and events using protected origin, session key and explicit conversation allowlist. Source v1.73.1 conversation_router.py and event_router.py. Four mock tests pending CI. Runtime project/branch attestation, authenticated live testing, result extraction and writes remain unqualified. Local HTTP restricted to loopback; remote HTTPS only. No deployment.
