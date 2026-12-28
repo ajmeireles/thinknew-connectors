@@ -41,3 +41,7 @@ Verified [push run 52201764589](https://github.com/ajmeireles/thinknew-connector
 ## Contract qualification
 
 [API contract matrix](API-CONTRACTS.md) records official documented interfaces, gaps and next acceptance gates. Next verify version-specific event schemas and implement bounded event reading and finish recovery; then qualify official MCP SDK transport. No live candidate qualification yet.
+
+## Cloud event pagination increment
+
+Implemented get_task_events with explicit operation grant, scope check, bounded page size, opaque cursor, selected metadata only, repeated cursor rejection. Six additional synthetic tests. CI pending. Source references: https://github.com/OpenHands/extensions/blob/main/skills/openhands-api/SKILL.md and https://github.com/OpenHands/OpenHands/issues/12616 . Rolling upstream references, not deployed version verification. Next: verify CI, qualify finish payload and result recovery, then SDK interoperability. Runtime adapter and live candidate NOT TESTED.

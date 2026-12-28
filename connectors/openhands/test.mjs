@@ -9,7 +9,7 @@ const entries=[{id:"a",type:"cloud",key_binding:"OPENHANDS_KEY_A",repository:"ex
 env.INSTANCES_JSON=JSON.stringify(entries);
 env.MCP_CLIENT_TOKEN_OWNER=env.MCP_AUTH_TOKEN;
 env.MCP_CLIENT_TOKEN_LIMITED="synthetic-limited-token-123456789012345";
-const ops=["connection_status","get_task_status","get_task_result"];
+const ops=["connection_status","get_task_status","get_task_result","get_task_events"];
 const clients=[{token_binding:"MCP_CLIENT_TOKEN_OWNER",grants:entries.map(e=>({instance_id:e.id,operations:ops}))},{token_binding:"MCP_CLIENT_TOKEN_LIMITED",grants:[{instance_id:"a",operations:["get_task_status"]}]}];
 env.CLIENTS_JSON=JSON.stringify(clients);
 async function invoke(name,args={},overrides={},headers={Authorization:'Bearer '+env.MCP_AUTH_TOKEN}){
@@ -39,3 +39,20 @@ test("legacy token alone fails closed",async()=>assert.equal((await invoke("list
 test("duplicate client secrets fail closed",async()=>assert.equal((await invoke("list_instances",{},{MCP_CLIENT_TOKEN_LIMITED:env.MCP_CLIENT_TOKEN_OWNER})).status,401));
 test("caller cannot grant itself access",async t=>{t.mock.method(globalThis,"fetch",()=>assert.fail("network forbidden"));assert.match(payload(await invoke("get_task_status",{instance_id:"b",conversation_id:cid,grants:clients[0].grants},{},limited)).error,/Unknown instance/);});
 test("empty grants deny all instances",async()=>assert.deepEqual(payload(await invoke("list_instances",{},{CLIENTS_JSON:JSON.stringify([{...clients[0],grants:[]}])})).instances,[]));
+
+const eventArgs={conversation_id:cid,limit:2};
+test("event pagination forwards opaque cursor and strips raw payload",async t=>{
+ let pages=0;t.mock.method(globalThis,"fetch",async url=>{
+ if(!url.includes("/events/"))return Response.json([{id:cid,selected_repository:"example/project",selected_branch:"main"}]);
+ const q=new URL(url).searchParams;assert.equal(q.get("limit"),"2");pages++;
+ assert.equal(q.get("page_id"),pages===1?null:"opaque&cursor");
+ return Response.json({items:[{id:cid,kind:"ActionEvent",source:"agent",action:{secret:"private output"}}],next_page_id:pages===1?"opaque&cursor":null});
+ });
+ const first=payload(await invoke("get_task_events",eventArgs));assert.equal(first.next_page_id,"opaque&cursor");assert.equal(first.events[0].action,undefined);
+ const second=payload(await invoke("get_task_events",{...eventArgs,page_id:first.next_page_id}));assert.equal(second.next_page_id,null);assert.equal(pages,2);
+});
+test("event limit rejected before network",async t=>{t.mock.method(globalThis,"fetch",()=>assert.fail("network forbidden"));assert.match(payload(await invoke("get_task_events",{...eventArgs,limit:51})).error,/limit/);});
+test("event cursor rejected before network",async t=>{t.mock.method(globalThis,"fetch",()=>assert.fail("network forbidden"));assert.match(payload(await invoke("get_task_events",{...eventArgs,page_id:"x".repeat(1025)})).error,/cursor/);});
+test("event operation denied before network",async t=>{t.mock.method(globalThis,"fetch",()=>assert.fail("network forbidden"));assert.match(payload(await invoke("get_task_events",eventArgs,{},limited)).error,/not authorized/);});
+test("event scope checked before event request",async t=>{t.mock.method(globalThis,"fetch",async url=>{assert.ok(!url.includes("/events/"));return Response.json([{id:cid,selected_repository:"other/project",selected_branch:"main"}]);});assert.match(payload(await invoke("get_task_events",eventArgs)).error,/outside/);});
+test("repeated event cursor rejected",async t=>{t.mock.method(globalThis,"fetch",async url=>Response.json(url.includes("/events/")?{items:[],next_page_id:"repeat"}:[{id:cid,selected_repository:"example/project",selected_branch:"main"}]));assert.match(payload(await invoke("get_task_events",{...eventArgs,page_id:"repeat"})).error,/cursor/);});
