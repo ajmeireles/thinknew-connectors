@@ -1,9 +1,7 @@
 # Status
 
-Bootstrap only. No connector source imported or deployed. Next: recover the existing OpenHands v4 source in a protected context, audit for sensitive data and publication rights, establish regression baseline, then qualify a portable runtime and repository isolation. Existing live connector remains unchanged. Cloudflare compatibility, external MCP authentication and free-tier suitability are NOT TESTED. CI outcome must be verified from the actual run.
+Candidate 0.3.0 reconstructed from supplied v3 source after owner authorized reconstruction instead of exact v4 recovery (issue #1). Original private export not imported. Multi-instance Cloud registry, independent runtime key bindings and repository/branch checks. Execution disabled. Local Node 22.16.0: 14/14 mocked tests passed on candidate archive. Public source manually reviewed for operational identifiers and literal credentials; synthetic fixtures only. Not a comprehensive security audit. CI on imported revision pending verification. No deployment or live conversations.
 
-## Bootstrap evidence — 2026-12-28
+Bootstrap evidence: [run 52198490689](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52198490689), revision d0358db899cfc3539cce34dbc3cef8ff22b2849d, Python 3.14.4, 3/3 PASS. Checkout Node 20 deprecation warning remains.
 
-[Run 52198490689](https://github.com/ajmeireles/thinknew-connectors/actions/runs/52198490689), job 161414534222, revision `d0358db899cfc3539cce34dbc3cef8ff22b2849d`. GitHub-hosted Ubuntu, Python 3.14.4. `python3 -m unittest discover -s tests -v`: 3/3 PASS, verified from logs. Checkout warns of deprecated Node 20 target forced to Node 24; review pinned action update separately. Tests qualify bootstrap only, not functional security or live integration.
-
-Next task: [source recovery and audit](https://github.com/ajmeireles/thinknew-connectors/issues/1). BLOCKED pending exact v4 export. No matching archive found in accessible file search; editor access unavailable.
+Next: verify imported revision CI, qualify official API contracts, restore v4 result/event handling, per-client authorization, standard MCP lifecycle, local/remote adapters, and sandbox continuation. All live capabilities and hosting NOT TESTED. Do not deploy.

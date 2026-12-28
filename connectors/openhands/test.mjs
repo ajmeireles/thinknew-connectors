@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from './dist/server/index.js';
+const cid='00000000000000000000000000000001';
+const env={MCP_AUTH_TOKEN:'synthetic-token-not-for-production-12345',OPENHANDS_API_KEY:'synthetic-api-key',APPROVED_REPOSITORY:'example/project',APPROVED_BRANCH:'main',VALIDATION_CONVERSATION_ID:cid};
+env.OPENHANDS_KEY_A=env.OPENHANDS_API_KEY;
+env.OPENHANDS_KEY_B="synthetic-other-key";
+const entries=[{id:"a",type:"cloud",key_binding:"OPENHANDS_KEY_A",repository:"example/project",branch:"main",validation_conversation_id:cid},{id:"b",type:"cloud",key_binding:"OPENHANDS_KEY_B",repository:"example/other",branch:"main",validation_conversation_id:cid}];
+env.INSTANCES_JSON=JSON.stringify(entries);
+async function invoke(name,args={},overrides={},headers={Authorization:'Bearer '+env.MCP_AUTH_TOKEN}){
+ const r=await worker.fetch(new Request('https://example.invalid/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{instance_id:"a",...args}}})}),{...env,...overrides});
+ return {status:r.status,body:await r.json()};
+}
+const payload=r=>JSON.parse(r.body.result.content[0].text);
+test('spoofed Sites headers rejected',async()=>assert.equal((await invoke('connection_status',{}, {},{'oai-authenticated-user-id':'owner'})).status,401));
+test('wrong bearer rejected',async()=>assert.equal((await invoke('connection_status',{}, {},{Authorization:'Bearer wrong'})).status,401));
+test('missing scope rejected',async()=>assert.match(payload(await invoke('connection_status',{}, {INSTANCES_JSON:JSON.stringify([{...entries[0],branch:''}])})).error,/Scope not configured/));
+test('execution disabled even with caller authorization',async t=>{t.mock.method(globalThis,'fetch',()=>assert.fail('network forbidden'));assert.match(payload(await invoke('start_task',{user_authorized:true,task:'test'})).error,/disabled/);});
+for(const [label,repo,branch,ok] of [['valid','example/project','main',true],['wrong repo','other/project','main',false],['wrong branch','example/project','other',false],['missing branch','example/project',undefined,false]])test(label,async t=>{t.mock.method(globalThis,'fetch',async()=>Response.json([{id:cid,selected_repository:repo,selected_branch:branch}]));const r=await invoke('get_task_status',{conversation_id:cid});assert.equal(!r.body.result.isError,ok);});
+test('result redacts API key',async t=>{t.mock.method(globalThis,'fetch',async url=>Response.json(url.includes('/events/')?{items:[{kind:'MessageEvent',source:'agent',llm_message:{content:[{type:'text',text:env.OPENHANDS_API_KEY}]}}]}:[{id:cid,selected_repository:'example/project',selected_branch:'main'}]));assert.equal(payload(await invoke('get_task_result',{conversation_id:cid})).messages[0],'[REDACTED]');});
+
+test('two instances use distinct credentials and scope',async t=>{t.mock.method(globalThis,'fetch',async(url,opts)=>{const a=opts.headers.Authorization==='Bearer '+env.OPENHANDS_KEY_A;assert.ok(a||opts.headers.Authorization==='Bearer '+env.OPENHANDS_KEY_B);return Response.json([{id:cid,selected_repository:a?'example/project':'example/other',selected_branch:'main'}]);});for(const id of ['a','b'])assert.equal(payload(await invoke('get_task_status',{instance_id:id,conversation_id:cid})).instance_id,id);});
+test('unknown instance rejected without network',async t=>{t.mock.method(globalThis,'fetch',()=>assert.fail('network forbidden'));assert.match(payload(await invoke('get_task_status',{instance_id:'unknown',conversation_id:cid})).error,/Unknown instance/);});
+test('cross instance repository rejected',async t=>{t.mock.method(globalThis,'fetch',async()=>Response.json([{id:cid,selected_repository:'example/project',selected_branch:'main'}]));assert.match(payload(await invoke('get_task_status',{instance_id:'b',conversation_id:cid})).error,/outside/);});
+test('duplicate instance rejected',async()=>assert.match(payload(await invoke('connection_status',{}, {INSTANCES_JSON:JSON.stringify([entries[0],entries[0]])})).error,/Invalid instance/));
+test('list instances exposes no secrets',async()=>assert.deepEqual(payload(await invoke('list_instances')).instances,[{instance_id:'a',type:'cloud'},{instance_id:'b',type:'cloud'}]));

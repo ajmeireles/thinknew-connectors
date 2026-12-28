@@ -1,4 +1,4 @@
-name: Bootstrap validation
+name: Connector validation
 on: [push, pull_request]
 permissions:
   contents: read
@@ -12,3 +12,5 @@ jobs:
           persist-credentials: false
       - run: python3 --version
       - run: python3 -m unittest discover -s tests -v
+      - run: node --version
+      - run: node --test connectors/openhands/test.mjs
