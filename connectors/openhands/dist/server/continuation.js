@@ -12,16 +12,18 @@ export async function continueRuntime({a,selected,env,principal,c,path,status,ke
   if(!Number.isFinite(cfg.max_budget_usd)||cfg.max_budget_usd<=0||!Number.isFinite(c.max_budget_per_run)||c.max_budget_per_run<=0||c.max_budget_per_run>cfg.max_budget_usd)throw Error("Runtime budget not approved.");
   // One atomic durable mutation. The exact prompt, principal, runtime and leaf
   // are bound to this approval. A consumed approval is never put back.
-  const now=Date.now();
+  // SQLite's 'now' is stable within a statement; use the ledger clock for
+  // both the expiry predicate and the consumption audit timestamp.
+  const ledgerNow="(CAST(strftime('%s','now') AS INTEGER)*1000 + CAST(substr(strftime('%f','now'),4,3) AS INTEGER))";
   let result;
   try{result=await env.APPROVAL_DB.prepare(`UPDATE continuation_approvals
-    SET used_at = ?
+    SET used_at = ${ledgerNow}
     WHERE approval_id = ? AND principal = ? AND instance_id = ?
       AND origin = ? AND key_binding = ? AND conversation_id = ?
       AND leaf_event_id = ? AND task_sha256 = ? AND model = ?
-      AND max_budget_usd >= ? AND expires_at > ? AND used_at IS NULL`)
-    .bind(now,compact(a.approval_id),principal.token_binding,selected.id,cfg.origin,cfg.key_binding,
-      compact(a.conversation_id),compact(c.leaf_event_id),await hash(a.task),cfg.approved_model,c.max_budget_per_run,now).run();}
+      AND max_budget_usd >= ? AND expires_at > ${ledgerNow} AND used_at IS NULL`)
+    .bind(compact(a.approval_id),principal.token_binding,selected.id,cfg.origin,cfg.key_binding,
+      compact(a.conversation_id),compact(c.leaf_event_id),await hash(a.task),cfg.approved_model,c.max_budget_per_run).run();}
   catch{throw Error("Approval ledger unavailable; no submission attempted.");}
   if(result?.meta?.changes!==1)throw Error("Approval missing, stale, expired or already used.");
   let response;

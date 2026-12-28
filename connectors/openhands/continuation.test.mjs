@@ -46,3 +46,24 @@ test("one approval per runtime conversation leaf",async t=>{const x=setup(t);ass
 test("missing ledger denies before runtime access",async t=>{const x=setup(t);delete x.env.APPROVAL_DB;assert.match((await x.call()).error,/disabled/);assert.deepEqual(x.counts(),[0,0]);});
 test("Cloud continuation is not inferred from runtime contract",async t=>{const x=setup(t,{instance:{id:"a",type:"cloud",key_binding:"OPENHANDS_KEY_A",repository:"example/project",branch:"main",validation_conversation_id:cid}});assert.match((await x.call()).error,/unsupported/);assert.deepEqual(x.counts(),[0,0]);});
 test("ledger failure never sends message or exposes raw error",async t=>{const x=setup(t);x.env.APPROVAL_DB={prepare(){throw Error("synthetic private database diagnostics");}};assert.equal((await x.call()).error,"Approval ledger unavailable; no submission attempted.");assert.equal(x.counts()[1],0);});
+
+test("ledger denies expired approval despite stale application clock",async t=>{
+ const realNow=Date.now();
+ t.mock.method(Date,"now",()=>realNow-120000);
+ const x=setup(t,{row:{expires_at:realNow-1000}});
+ assert.match((await x.call()).error,/expired/);
+ assert.equal(x.counts()[1],0);
+ assert.equal(x.db.prepare("SELECT used_at FROM continuation_approvals").get().used_at,null);
+});
+test("ledger timestamps consumption using its own millisecond clock",async t=>{
+ const realNow=Date.now();
+ t.mock.method(Date,"now",()=>realNow-120000);
+ const x=setup(t,{row:{expires_at:realNow+60000}});
+ const ledgerTime=()=>x.db.prepare("SELECT CAST(strftime('%s','now') AS INTEGER)*1000 + CAST(substr(strftime('%f','now'),4,3) AS INTEGER) AS ms").get().ms;
+ const before=ledgerTime();
+ assert.equal((await x.call()).submission,"accepted");
+ const after=ledgerTime();
+ const used=x.db.prepare("SELECT used_at FROM continuation_approvals").get().used_at;
+ assert.ok(used>=before&&used<=after,"consumption must use the ledger clock");
+ assert.equal(x.counts()[1],1);
+});
