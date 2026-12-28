@@ -17,7 +17,7 @@ function setup(t,{row={},state={},reply=200,grant=true,enabled=true,record=true,
  let reads=0,posts=0;
  t.mock.method(globalThis,"fetch",async(url,opts)=>{
    assert.equal(opts.headers["X-Session-API-Key"],key);assert.equal(opts.redirect,"error");
-   if(opts.method==="POST"){posts++;assert.equal(url,origin+"/api/conversations/"+cid+"/events");assert.deepEqual(JSON.parse(opts.body),{role:"user",content:[{type:"text",text:prompt}],run:true});if(reply==="timeout")throw Error("network");return Response.json({success:reply===200},{status:reply});}
+   if(opts.method==="POST"){posts++;assert.equal(url,origin+"/api/conversations/"+cid+"/events");assert.deepEqual(JSON.parse(opts.body),{role:"user",content:[{type:"text",text:prompt}],run:true});if(reply==="timeout")throw Error("network");if(reply==="invalid-json")return new Response("{invalid",{status:200,headers:{"Content-Type":"application/json"}});if(reply==="empty-body")return new Response(null,{status:204});if(reply==="false-success")return Response.json({success:false},{status:200});if(reply==="missing-success")return Response.json({},{status:200});if(reply==="wrong-success-type")return Response.json({success:"true"},{status:200});return Response.json({success:reply===200},{status:reply});}
    reads++;assert.equal(url,origin+"/api/conversations/"+cid);return Response.json({...conversation,...state});
  });
  return {db,env,counts:()=>[reads,posts],async call(args={}){
@@ -42,6 +42,17 @@ for(const [label,opts] of [
 ])test("continuation denies "+label,async t=>{const x=setup(t,opts);assert.ok((await x.call()).error);assert.equal(x.counts()[1],0);if(label==="disabled"||label==="no grant")assert.equal(x.counts()[0],0);});
 test("caller cannot change approved prompt",async t=>{const x=setup(t);assert.match((await x.call({task:"Unapproved"})).error,/Approval missing/);assert.equal(x.counts()[1],0);});
 for(const [reply,expected] of [[409,/not saved/],[429,/saved but run not started/],[500,/inspect existing events/],["timeout",/outcome unknown/]])test("continuation HTTP "+reply+" consumes approval without resend",async t=>{const x=setup(t,{reply});assert.match((await x.call()).error,expected);assert.match((await x.call()).error,/already used/);assert.equal(x.counts()[1],1);});
+for(const [reply,expected] of [
+ ["invalid-json",/outcome unknown/],["empty-body",/outcome unknown/],
+ ["false-success",/Unexpected submission response/],["missing-success",/Unexpected submission response/],
+ ["wrong-success-type",/Unexpected submission response/]
+])test("continuation malformed 2xx "+reply+" consumes approval without resend",async t=>{
+ const x=setup(t,{reply});
+ assert.match((await x.call()).error,expected);
+ assert.ok(x.db.prepare("SELECT used_at FROM continuation_approvals").get().used_at);
+ assert.match((await x.call()).error,/already used/);
+ assert.equal(x.counts()[1],1);
+});
 test("one approval per runtime conversation leaf",async t=>{const x=setup(t);assert.throws(()=>x.db.prepare("INSERT INTO continuation_approvals SELECT ?,principal,instance_id,origin,key_binding,conversation_id,leaf_event_id,task_sha256,model,max_budget_usd,expires_at,used_at FROM continuation_approvals").run(leaf),/UNIQUE/);});
 test("missing ledger denies before runtime access",async t=>{const x=setup(t);delete x.env.APPROVAL_DB;assert.match((await x.call()).error,/disabled/);assert.deepEqual(x.counts(),[0,0]);});
 test("Cloud continuation is not inferred from runtime contract",async t=>{const x=setup(t,{instance:{id:"a",type:"cloud",key_binding:"OPENHANDS_KEY_A",repository:"example/project",branch:"main",validation_conversation_id:cid}});assert.match((await x.call()).error,/unsupported/);assert.deepEqual(x.counts(),[0,0]);});
