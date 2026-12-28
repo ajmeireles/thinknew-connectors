@@ -1,0 +1,3 @@
+# Security
+
+Public source must contain only synthetic fixtures and non-sensitive configuration examples. Keep credentials and operational allowlists in protected runtime configuration, never Git or CI logs. Default CI uses no real credentials. Separate deployment authority from code authorship; review code before granting runtime secret access. Authenticate MCP clients and authorize each operation and project server-side; deny by default. Never trust a client-supplied authorization flag alone. Redact logs and outputs. Audit imported source and history before publication; rotate exposed credentials. Report vulnerabilities privately to the owner.
