@@ -67,3 +67,7 @@ Run [52202748452](https://github.com/ajmeireles/thinknew-connectors/actions/runs
 ## Agent Server read-only adapter
 
 Run 52202846251 job 161428414694 at 277cc3d: 32/32 mock, 7/7 SDK, 3/3 bootstrap PASS, direct logs. Added local/remote read-only status and events using protected origin, session key and explicit conversation allowlist. Source v1.73.1 conversation_router.py and event_router.py. Four mock tests pending CI. Runtime project/branch attestation, authenticated live testing, result extraction and writes remain unqualified. Local HTTP restricted to loopback; remote HTTPS only. No deployment.
+
+## Runtime result recovery
+
+Run 52203028176 job 161428999208: successful; direct logs inspected. Shared bounded result scanner now used for Cloud and runtime, two additional synthetic tests. CI pending. No runtime writes or live candidate qualification. Next qualify continuation authorization and submission semantics; do not enable execution merely from caller assertion.

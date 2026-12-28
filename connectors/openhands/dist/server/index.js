@@ -87,13 +87,18 @@ async function runTool(name,a,env){
   if(name==="get_task_result"){
     const cid=checkId(a.conversation_id);
     const c=await getConversation(env,cid);
+    return scanResult(statusOf(c),q=>requestApi(env,"/api/v1/conversation/"+encodeURIComponent(cid)+"/events/search?"+q));
+  }
+  throw new Error("Unknown tool.");
+}
+async function scanResult(status,readPage){
     const messages=[], finishes=[];
     const seen=new Set();
     let cursor=null, scanned=0, complete=false;
     for(let page=0;page<5;page++){
       const q=new URLSearchParams({sort_order:"TIMESTAMP_DESC",limit:"50"});
       if(cursor!==null)q.set("page_id",cursor);
-      const data=await requestApi(env,"/api/v1/conversation/"+encodeURIComponent(cid)+"/events/search?"+q);
+      const data=await readPage(q);
       if(!Array.isArray(data?.items)||data.items.length>50)throw Error("Unexpected events response.");
       scanned+=data.items.length;
       for(const e of data.items){
@@ -113,9 +118,7 @@ async function runTool(name,a,env){
       seen.add(next);cursor=next;
       if(finishes.length)break;
     }
-    return {conversation:statusOf(c),messages:messages.reverse(),final_report:finishes[0]??null,scanned_events:scanned,scan_complete:complete,next_page_id:complete?null:cursor,note:"Selected agent output only; finish action is not proof of successful execution."};
-  }
-  throw new Error("Unknown tool.");
+    return {conversation:status,messages:messages.reverse(),final_report:finishes[0]??null,scanned_events:scanned,scan_complete:complete,next_page_id:complete?null:cursor,note:"Selected agent output only; finish action is not proof of successful execution."};
 }
 function scope(env){
   const REPO=env.APPROVED_REPOSITORY, BRANCH=env.APPROVED_BRANCH;
@@ -127,7 +130,7 @@ async function runtimeRead(name,a,selected){
   const cid=checkId(name==="connection_status"?cfg.validation_conversation_id:a.conversation_id);
   if(!cfg.conversation_ids.some(x=>compact(x)===compact(cid)))throw Error("Conversation outside approved runtime scope.");
   if(name==="get_task_status"&&a.start_task_id)throw Error("Runtime startup IDs unsupported.");
-  if(!["connection_status","get_task_status","get_task_events"].includes(name))throw Error("Runtime operation not supported.");
+  if(!["connection_status","get_task_status","get_task_events","get_task_result"].includes(name))throw Error("Runtime operation not supported.");
   const key=selected.env.OPENHANDS_API_KEY;
   if(typeof key!=="string"||!key.trim())throw Error("Runtime credential not configured.");
   const read=async path=>{
@@ -141,6 +144,7 @@ async function runtimeRead(name,a,selected){
   const status={id:c.id,execution_status:c.execution_status??null,scope_basis:"configured conversation allowlist"};
   if(name==="connection_status")return {configured:true,authenticated:true,validation_conversation:status};
   if(name==="get_task_status")return status;
+  if(name==="get_task_result")return scanResult(status,q=>read(path+"/events/search?"+q));
   const limit=a.limit??20;
   if(!Number.isInteger(limit)||limit<1||limit>50)throw Error("Invalid page limit.");
   if(a.page_id!==undefined&&(typeof a.page_id!=="string"||!a.page_id.length||a.page_id.length>1024))throw Error("Invalid page cursor.");
