@@ -27,3 +27,7 @@ A fresh Microsoft Copilot session received only the repository URL and a read-on
 4. Qualify portability, local/remote instance contracts, sandbox continuation, authenticated live testing and free-tier suitability separately.
 
 No merge, deployment, credential/resource changes, new OpenHands conversations or paid services without explicit authority.
+
+## Operational read-only checks
+
+[Operational evidence](../evidence/operational-readonly-2026-12-28.md): existing private v4 Cloud authentication, authorized status, repository rejection, runtime event reading and pagination directly observed PASS. Candidate live integration remains NOT TESTED. Next priority remains scoped authorization and API/MCP qualification.
